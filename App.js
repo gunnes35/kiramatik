@@ -1,22 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
-import {
-  Alert, Image, Modal, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View, Platform,
-} from 'react-native';
+import { Alert, Pressable, ScrollView, Share, Switch, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { APP_NAME } from './src/config';
 import {
   AYLAR, monthKey, keyToLabel, addMonthsYM, formatDate, formatMoney, formatPct, parseNumber,
   getRates, refreshRates, rateForRenewal, latestRate, calcIncrease, contractInfo,
   loadData, saveData, emptyData, newId, setupNotifications, rescheduleAll,
 } from './src/logic';
-import { pickContractPhotos, deletePhotoFile } from './src/photos';
+import {
+  C, s, Field, DateField, Segment, MonthStepper, NumberStepper, Row, InfoRow, Btn, Sheet, DeleteLink, PhotoGallery,
+} from './src/ui';
+import Evim from './src/Evim';
 
-const C = {
-  bg: '#F5FAFA', card: '#FFFFFF', text: '#16302E', sub: '#5E7472', line: '#DDEBEA',
-  primary: '#0B6E69', soft: '#E3F3F2', ok: '#1E8E3E', okSoft: '#E8F5EC', warn: '#E8860C', warnSoft: '#FFF3E0',
-};
 
 export default function App() {
   return (
@@ -60,6 +56,7 @@ function Main() {
         {tab === 'hesap' && <Calculator contract={data.contract} />}
         {tab === 'sozlesme' && <ContractScreen data={data} update={update} />}
         {tab === 'odeme' && <Payments data={data} update={update} />}
+        {tab === 'evim' && <Evim data={data} update={update} />}
         {tab === 'bilgi' && <Info />}
       </ScrollView>
       <View style={s.tabbar}>
@@ -67,6 +64,7 @@ function Main() {
           ['hesap', '🧮', 'Hesapla'],
           ['sozlesme', '📄', 'Sözleşmem'],
           ['odeme', '💳', 'Ödemeler'],
+          ['evim', '🏠', 'Evim'],
           ['bilgi', '⚖️', 'Haklarım'],
         ].map(([k, icon, label]) => (
           <Pressable key={k} style={s.tab} onPress={() => setTab(k)}>
@@ -119,11 +117,7 @@ function Calculator({ contract }) {
         <Field label="Şu anki aylık kira (₺)" value={rentText} onChangeText={setRentText}
           keyboardType="decimal-pad" placeholder="ör. 20000" />
         <Text style={s.label}>Sözleşmenin yenilendiği ay</Text>
-        <View style={[s.row, { alignItems: 'center', marginBottom: 12 }]}>
-          <Pressable style={s.arrow} onPress={() => setYm(addMonthsYM(ym.y, ym.m, -1))}><Text style={s.arrowT}>‹</Text></Pressable>
-          <Text style={[s.itemTitle, { flex: 1, textAlign: 'center' }]}>{monthLabel}</Text>
-          <Pressable style={s.arrow} onPress={() => setYm(addMonthsYM(ym.y, ym.m, 1))}><Text style={s.arrowT}>›</Text></Pressable>
-        </View>
+        <MonthStepper value={ym} onChange={setYm} />
         <Text style={s.label}>Kiralanan yer</Text>
         <Segment value={type} onChange={setType} options={[['konut', '🏠 Konut'], ['isyeri', '🏪 Çatılı işyeri']]} />
         <Field label="Ev sahibinin istediği yeni kira (isteğe bağlı)" value={askedText} onChangeText={setAskedText}
@@ -234,9 +228,13 @@ function ContractScreen({ data, update }) {
         <Pressable onPress={renewNow}><Text style={[s.link, { marginTop: 8 }]}>Kiram yenilendi</Text></Pressable>
       </View>
 
-      <ContractPhotos photos={data.contractPhotos || []}
-        onAdd={(uris) => update((d) => ({ ...d, contractPhotos: [...(d.contractPhotos || []), ...uris] }))}
-        onDelete={(uri) => { deletePhotoFile(uri); update((d) => ({ ...d, contractPhotos: (d.contractPhotos || []).filter((u) => u !== uri) })); }} />
+      <Text style={s.section}>📷 Sözleşme fotoğrafları</Text>
+      <View style={s.card}>
+        <PhotoGallery photos={data.contractPhotos || []} folder="sozlesme"
+          emptyText="Kira sözleşmenin her sayfasının fotoğrafını çek. Lazım olduğunda elinin altında olsun."
+          onAdd={(uris) => update((d) => ({ ...d, contractPhotos: [...(d.contractPhotos || []), ...uris] }))}
+          onDelete={(uri) => update((d) => ({ ...d, contractPhotos: (d.contractPhotos || []).filter((u) => u !== uri) }))} />
+      </View>
 
       <Text style={s.section}>Önemli tarihler</Text>
       <InfoRow icon="✉️" title={`Taşınmak istersen: en geç ${formatDate(info.tenantNoticeBy)}`}
@@ -265,53 +263,6 @@ function ContractScreen({ data, update }) {
   );
 }
 
-function ContractPhotos({ photos, onAdd, onDelete }) {
-  const [view, setView] = useState(null);
-  const add = async (src) => {
-    const uris = await pickContractPhotos(src);
-    if (uris.length) onAdd(uris);
-  };
-  return (
-    <View>
-      <Text style={s.section}>📷 Sözleşme fotoğrafları</Text>
-      <View style={s.card}>
-        {photos.length === 0 ? (
-          <Text style={[s.sub, { marginBottom: 10 }]}>
-            Kira sözleşmenin her sayfasının fotoğrafını çek. Lazım olduğunda elinin altında olsun.
-          </Text>
-        ) : (
-          <View style={[s.row, { flexWrap: 'wrap', gap: 8, marginBottom: 10 }]}>
-            {photos.map((u, i) => (
-              <Pressable key={u} onPress={() => setView(u)}>
-                <Image source={{ uri: u }} style={s.thumb} />
-                <Text style={s.thumbNo}>{i + 1}</Text>
-              </Pressable>
-            ))}
-          </View>
-        )}
-        <View style={[s.row, { gap: 8 }]}>
-          <Btn title="📸 Fotoğraf çek" onPress={() => add('camera')} style={{ flex: 1 }} />
-          <Btn title="🖼️ Galeriden seç" onPress={() => add('library')} style={{ flex: 1, backgroundColor: C.text }} />
-        </View>
-      </View>
-      {view && (
-        <Modal visible transparent animationType="fade" onRequestClose={() => setView(null)}>
-          <View style={{ flex: 1, backgroundColor: '#000' }}>
-            <Image source={{ uri: view }} style={{ flex: 1 }} resizeMode="contain" />
-            <View style={[s.row, { padding: 16, gap: 8 }]}>
-              <Btn title="Kapat" onPress={() => setView(null)} style={{ flex: 1, backgroundColor: '#333' }} />
-              <Btn title="🗑️ Sil" style={{ flex: 1, backgroundColor: '#B3261E' }} onPress={() =>
-                Alert.alert('Fotoğrafı sil', 'Bu fotoğraf telefondan silinsin mi?', [
-                  { text: 'Vazgeç', style: 'cancel' },
-                  { text: 'Sil', style: 'destructive', onPress: () => { onDelete(view); setView(null); } },
-                ])} />
-            </View>
-          </View>
-        </Modal>
-      )}
-    </View>
-  );
-}
 
 function ContractForm({ initial, onSave, onCancel }) {
   const [start, setStart] = useState(initial?.start || null);
@@ -375,6 +326,7 @@ function Payments({ data, update }) {
 
   return (
     <View>
+      <RentReminder value={data.rentReminder} onChange={(rr) => update((d) => ({ ...d, rentReminder: rr }))} />
       <View style={[s.card, { backgroundColor: paidThis ? C.okSoft : C.warnSoft }]}>
         <Text style={[s.itemTitle, { color: paidThis ? C.ok : C.warn }]}>
           {paidThis ? `✓ ${AYLAR[now.getMonth()]} kirası ödendi` : `${AYLAR[now.getMonth()]} kirası henüz kaydedilmedi`}
@@ -423,33 +375,43 @@ function PaymentForm({ initial, onSave, onDelete, onClose }) {
     onSave({ id: initial.id || newId(), month: monthKey(ym.y, ym.m), amount: a, date, note: note.trim() });
   };
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={onClose}>
-      <View style={s.backdrop}>
-        <View style={s.sheet}>
-          <View style={[s.row, { justifyContent: 'space-between', marginBottom: 8 }]}>
-            <Text style={s.h2}>{initial.id ? 'Ödeme' : 'Yeni ödeme'}</Text>
-            <Pressable onPress={onClose}><Text style={{ fontSize: 22, color: C.sub }}>✕</Text></Pressable>
-          </View>
-          <ScrollView keyboardShouldPersistTaps="handled">
-            <Text style={s.label}>Hangi ayın kirası?</Text>
-            <View style={[s.row, { alignItems: 'center', marginBottom: 12 }]}>
-              <Pressable style={s.arrow} onPress={() => setYm(addMonthsYM(ym.y, ym.m, -1))}><Text style={s.arrowT}>‹</Text></Pressable>
-              <Text style={[s.itemTitle, { flex: 1, textAlign: 'center' }]}>{AYLAR[ym.m]} {ym.y}</Text>
-              <Pressable style={s.arrow} onPress={() => setYm(addMonthsYM(ym.y, ym.m, 1))}><Text style={s.arrowT}>›</Text></Pressable>
-            </View>
-            <Field label="Ödenen tutar (₺)" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" />
-            <DateField label="Ödeme tarihi" value={date} onChange={(d) => setDate(d || date)} />
-            <Field label="Not (dekont no, banka açıklaması…)" value={note} onChangeText={setNote} />
-            <Btn title="Kaydet" onPress={save} />
-            {onDelete && (
-              <Pressable onPress={onDelete} style={{ padding: 14, alignItems: 'center' }}>
-                <Text style={{ color: C.primary, fontWeight: '600' }}>Sil</Text>
-              </Pressable>
-            )}
-          </ScrollView>
+    <Sheet title={initial.id ? 'Ödeme' : 'Yeni ödeme'} onClose={onClose}>
+      <Text style={s.label}>Hangi ayın kirası?</Text>
+      <MonthStepper value={ym} onChange={setYm} />
+      <Field label="Ödenen tutar (₺)" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" />
+      <DateField label="Ödeme tarihi" value={date} onChange={(d) => setDate(d || date)} />
+      <Field label="Not (dekont no, banka açıklaması…)" value={note} onChangeText={setNote} />
+      <Btn title="Kaydet" onPress={save} />
+      {onDelete && <DeleteLink onPress={onDelete} />}
+    </Sheet>
+  );
+}
+
+// Kullanıcının seçtiği günde her ay kira hatırlatması
+function RentReminder({ value, onChange }) {
+  return (
+    <View style={s.card}>
+      <View style={[s.row, { alignItems: 'center' }]}>
+        <View style={{ flex: 1 }}>
+          <Text style={s.itemTitle}>⏰ Kira hatırlatıcı</Text>
+          <Text style={s.sub}>Her ay kira ödeme gününde bildirim al</Text>
         </View>
+        <Switch value={value.enabled} onValueChange={(v) => onChange({ ...value, enabled: v })} trackColor={{ true: C.primary }} />
       </View>
-    </Modal>
+      {value.enabled && (
+        <View style={{ marginTop: 10 }}>
+          <View style={[s.row, { alignItems: 'center', marginBottom: 8 }]}>
+            <Text style={[s.sub, { flex: 1 }]}>Her ayın</Text>
+            <NumberStepper value={value.day} onChange={(d) => onChange({ ...value, day: d })} min={1} max={28} format={(v) => `${v}. günü`} />
+          </View>
+          <View style={[s.row, { alignItems: 'center' }]}>
+            <Text style={[s.sub, { flex: 1 }]}>Saat</Text>
+            <NumberStepper value={value.hour} onChange={(h) => onChange({ ...value, hour: h })} min={6} max={23} format={(v) => `${String(v).padStart(2, '0')}:00`} />
+          </View>
+          <Text style={[s.sub, { fontSize: 12, marginTop: 8 }]}>Ayın 29–31'i her ayda olmadığı için en fazla 28'i seçilebilir.</Text>
+        </View>
+      )}
+    </View>
   );
 }
 
@@ -491,101 +453,3 @@ function Info() {
   );
 }
 
-// ================= PARÇALAR =================
-function Field({ label, ...props }) {
-  return (
-    <View style={{ marginBottom: 12 }}>
-      <Text style={s.label}>{label}</Text>
-      <TextInput style={s.input} placeholderTextColor="#9DB3B1" {...props} />
-    </View>
-  );
-}
-
-function DateField({ label, value, onChange }) {
-  const open = () => {
-    if (Platform.OS !== 'android') return;
-    DateTimePickerAndroid.open({
-      value: value ? new Date(value) : new Date(),
-      mode: 'date',
-      onChange: (ev, d) => { if (ev.type === 'set' && d) onChange(d.toISOString()); },
-    });
-  };
-  return (
-    <View style={{ marginBottom: 12 }}>
-      <Text style={s.label}>{label}</Text>
-      <Pressable style={s.input} onPress={open}>
-        <Text style={{ color: value ? C.text : '#9DB3B1', fontSize: 16 }}>{value ? formatDate(value) : 'Tarih seç'}</Text>
-      </Pressable>
-    </View>
-  );
-}
-
-function Segment({ value, onChange, options }) {
-  return (
-    <View style={[s.row, { marginBottom: 12, gap: 8 }]}>
-      {options.map(([k, label]) => (
-        <Pressable key={k} onPress={() => onChange(k)} style={[s.seg, value === k && s.segOn]}>
-          <Text style={[{ fontWeight: '600', color: C.text }, value === k && { color: '#fff' }]}>{label}</Text>
-        </Pressable>
-      ))}
-    </View>
-  );
-}
-
-function Row({ label, value }) {
-  return (
-    <View style={[s.row, { justifyContent: 'space-between', paddingVertical: 5 }]}>
-      <Text style={s.sub}>{label}</Text>
-      <Text style={{ fontWeight: '700', color: C.text }}>{value}</Text>
-    </View>
-  );
-}
-
-function InfoRow({ icon, title, text }) {
-  return (
-    <View style={[s.card, s.row]}>
-      <Text style={{ fontSize: 22, marginRight: 12 }}>{icon}</Text>
-      <View style={{ flex: 1 }}>
-        <Text style={s.itemTitle}>{title}</Text>
-        <Text style={[s.sub, { marginTop: 2 }]}>{text}</Text>
-      </View>
-    </View>
-  );
-}
-
-function Btn({ title, onPress, style }) {
-  return (
-    <Pressable onPress={onPress} style={({ pressed }) => [s.btn, pressed && { opacity: 0.85 }, style]}>
-      <Text style={s.btnText}>{title}</Text>
-    </Pressable>
-  );
-}
-
-const s = StyleSheet.create({
-  header: { paddingHorizontal: 16, paddingVertical: 10, backgroundColor: C.card, borderBottomWidth: 1, borderBottomColor: C.line },
-  logo: { fontSize: 22, fontWeight: '800', color: C.primary },
-  h2: { fontSize: 20, fontWeight: '700', color: C.text },
-  sub: { fontSize: 14, color: C.sub },
-  section: { fontSize: 15, fontWeight: '700', color: C.sub, marginTop: 18, marginBottom: 8 },
-  card: { backgroundColor: C.card, borderRadius: 14, padding: 14, marginBottom: 10, elevation: 1 },
-  row: { flexDirection: 'row' },
-  itemTitle: { fontSize: 16, fontWeight: '600', color: C.text },
-  label: { fontSize: 13, fontWeight: '600', color: C.sub, marginBottom: 6 },
-  input: { borderWidth: 1, borderColor: C.line, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 12, fontSize: 16, color: C.text, backgroundColor: '#FBFEFE' },
-  arrow: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.soft, alignItems: 'center', justifyContent: 'center' },
-  arrowT: { fontSize: 26, color: C.primary, fontWeight: '700', marginTop: -2 },
-  seg: { flex: 1, paddingVertical: 11, borderRadius: 10, borderWidth: 1, borderColor: C.line, alignItems: 'center', backgroundColor: '#FBFEFE' },
-  segOn: { backgroundColor: C.primary, borderColor: C.primary },
-  note: { padding: 10, borderRadius: 10, marginBottom: 10, fontWeight: '600' },
-  verdict: { padding: 12, borderRadius: 12, marginTop: 12 },
-  link: { color: C.primary, fontWeight: '700' },
-  btn: { backgroundColor: C.primary, borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 6 },
-  btnText: { color: '#fff', fontSize: 16, fontWeight: '700' },
-  tabbar: { flexDirection: 'row', backgroundColor: C.card, borderTopWidth: 1, borderTopColor: C.line },
-  tab: { flex: 1, alignItems: 'center', paddingVertical: 8 },
-  tabText: { fontSize: 12, color: C.sub, marginTop: 2 },
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.35)', justifyContent: 'flex-end' },
-  thumb: { width: 92, height: 120, borderRadius: 8, backgroundColor: C.line },
-  thumbNo: { position: 'absolute', top: 4, left: 4, backgroundColor: 'rgba(0,0,0,0.55)', color: '#fff', fontSize: 11, paddingHorizontal: 6, borderRadius: 6, overflow: 'hidden' },
-  sheet: { backgroundColor: C.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 18, maxHeight: '90%' },
-});

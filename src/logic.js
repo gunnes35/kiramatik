@@ -137,12 +137,29 @@ export function contractInfo(c, today = new Date()) {
 
 // ---------- Kaydetme ----------
 const KEY = 'kiramatik.v1';
-export const emptyData = { contract: null, payments: [], contractPhotos: [], monthlyAlert: true };
+export const emptyData = {
+  contract: null, payments: [], contractPhotos: [], monthlyAlert: true,
+  rentReminder: { enabled: false, day: 1, hour: 10 },
+  moveInPhotos: [], fixtures: [], subs: [], bills: [],
+};
+
+// Abonelik türleri
+export const SUB_TYPES = {
+  elektrik: { label: 'Elektrik', icon: '⚡' },
+  su: { label: 'Su', icon: '💧' },
+  dogalgaz: { label: 'Doğalgaz', icon: '🔥' },
+  internet: { label: 'İnternet', icon: '🌐' },
+  telefon: { label: 'Telefon', icon: '📱' },
+  aidat: { label: 'Aidat', icon: '🏢' },
+  diger: { label: 'Diğer', icon: '📌' },
+};
 
 export async function loadData() {
   try {
     const raw = await AsyncStorage.getItem(KEY);
-    return raw ? { ...emptyData, ...JSON.parse(raw) } : emptyData;
+    if (!raw) return emptyData;
+    const d = JSON.parse(raw);
+    return { ...emptyData, ...d, rentReminder: { ...emptyData.rentReminder, ...(d.rentReminder || {}) } };
   } catch { return emptyData; }
 }
 export async function saveData(d) {
@@ -182,6 +199,29 @@ export async function rescheduleAll(data) {
         trigger: {
           type: Notifications.SchedulableTriggerInputTypes.MONTHLY,
           day: 3, hour: 11, minute: 0, channelId: 'kira',
+        },
+      });
+    }
+    // Kullanıcının seçtiği günde aylık kira hatırlatması
+    const rr = data.rentReminder;
+    if (rr?.enabled) {
+      await Notifications.scheduleNotificationAsync({
+        content: { title, body: 'Bugün kira ödeme günün. Ödedikten sonra uygulamaya kaydetmeyi unutma.' },
+        trigger: {
+          type: Notifications.SchedulableTriggerInputTypes.MONTHLY,
+          day: rr.day, hour: rr.hour, minute: 0, channelId: 'kira',
+        },
+      });
+    }
+    // Faturaların son ödeme günleri
+    for (const sub of data.subs || []) {
+      if (!sub.dueDay) continue;
+      const t = SUB_TYPES[sub.type] || SUB_TYPES.diger;
+      await Notifications.scheduleNotificationAsync({
+        content: { title, body: `${t.icon} ${sub.provider || t.label} faturasının son ödeme günü bugün.` },
+        trigger: {
+          type: Notifications.SchedulableTriggerInputTypes.MONTHLY,
+          day: sub.dueDay, hour: 10, minute: 0, channelId: 'kira',
         },
       });
     }

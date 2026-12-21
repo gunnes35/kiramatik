@@ -7,7 +7,9 @@ Kira zammın yasal mı? Kiramatik, TÜFE 12 aylık ortalamasına göre kiranın 
 - **Paylaş:** Sonucu WhatsApp ile ev sahibine ya da arkadaşına gönder.
 - **Sözleşmem:** Yenileme tarihi, 5 yıl ve 10 yıl süreleri, taşınma bildirimi için son gün.
 - **Hatırlatmalar:** Yenilemeden 30 ve 7 gün önce; her ayın 3'ünde yeni oran bildirimi.
-- **Ödemeler:** Her ayın kira ödemesini kaydet.
+- **Ödemeler:** Her ayın kira ödemesini kaydet; seçtiğin günde kira hatırlatıcı.
+- **Evim:** Eve giriş fotoğrafları, demirbaş harcamaları (faturasıyla), elektrik, su, doğalgaz ve diğer abonelikler, abone numaraları ve faturalar.
+- **Sözleşme fotoğrafları:** Sözleşmenin sayfalarını çek, sakla.
 - Üyelik yok, internet şart değil. Tüm bilgiler telefonda kalır.
 
 ## Aylık oran güncellemesi
