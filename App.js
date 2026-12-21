@@ -12,6 +12,7 @@ import {
   C, s, Field, DateField, Segment, MonthStepper, NumberStepper, Row, InfoRow, Btn, Sheet, DeleteLink, PhotoGallery,
 } from './src/ui';
 import Evim from './src/Evim';
+import { createAndShareBackup, pickBackup, restoreBackup, countPhotos } from './src/backup';
 
 
 export default function App() {
@@ -28,6 +29,7 @@ export default function App() {
 function Main() {
   const [data, setData] = useState(null);
   const [tab, setTab] = useState('hesap');
+  const [showBackup, setShowBackup] = useState(false);
   const [, setRatesVersion] = useState(0);
 
   useEffect(() => {
@@ -47,10 +49,16 @@ function Main() {
 
   return (
     <View style={{ flex: 1 }}>
-      <View style={s.header}>
-        <Text style={s.logo}>🔑 {APP_NAME}</Text>
-        <Text style={s.sub}>Kiracı dostu</Text>
+      <View style={[s.header, s.row, { alignItems: 'center' }]}>
+        <View style={{ flex: 1 }}>
+          <Text style={s.logo}>🔑 {APP_NAME}</Text>
+          <Text style={s.sub}>Kiracı dostu</Text>
+        </View>
+        <Pressable onPress={() => setShowBackup(true)} style={[s.chip, { backgroundColor: C.soft, borderColor: C.soft }]}>
+          <Text style={{ fontWeight: '700', color: C.primary }}>💾 Yedek</Text>
+        </Pressable>
       </View>
+      {showBackup && <BackupSheet data={data} update={update} onClose={() => setShowBackup(false)} />}
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
         keyboardShouldPersistTaps="handled">
         {tab === 'hesap' && <Calculator contract={data.contract} />}
@@ -412,6 +420,69 @@ function RentReminder({ value, onChange }) {
         </View>
       )}
     </View>
+  );
+}
+
+// ================= YEDEK =================
+function BackupSheet({ data, update, onClose }) {
+  const [busy, setBusy] = useState(null);
+  const photoCount = countPhotos(data);
+
+  const backup = async () => {
+    setBusy('yedek');
+    try {
+      const r = await createAndShareBackup(data);
+      update((d) => ({ ...d, lastBackup: new Date().toISOString() }));
+      if (r.missing) Alert.alert('Yedek hazır', `${r.missing} fotoğraf telefonda bulunamadığı için yedeğe eklenemedi.`);
+    } catch (e) {
+      Alert.alert('Yedek oluşturulamadı', e?.message || 'Bir sorun oluştu, tekrar dene.');
+    }
+    setBusy(null);
+  };
+
+  const restore = async () => {
+    setBusy('geri');
+    try {
+      const payload = await pickBackup();
+      if (!payload) { setBusy(null); return; }
+      const when = formatDate(payload.createdAt);
+      Alert.alert('Yedek geri yüklensin mi?',
+        `${when} tarihli yedek yüklenecek. Telefondaki mevcut kayıtların bu yedekteki kayıtlarla DEĞİŞTİRİLECEK.`, [
+          { text: 'Vazgeç', style: 'cancel', onPress: () => setBusy(null) },
+          { text: 'Geri yükle', style: 'destructive', onPress: async () => {
+            try {
+              const restored = await restoreBackup(payload);
+              update(() => ({ ...emptyData, ...restored, lastBackup: payload.createdAt }));
+              Alert.alert('Tamam', 'Yedek geri yüklendi.');
+              onClose();
+            } catch {
+              Alert.alert('Geri yüklenemedi', 'Yedek dosyası okunurken bir sorun oluştu.');
+            }
+            setBusy(null);
+          } },
+        ]);
+    } catch (e) {
+      Alert.alert('Dosya açılamadı', e?.message || 'Bir sorun oluştu.');
+      setBusy(null);
+    }
+  };
+
+  return (
+    <Sheet title="💾 Yedekleme" onClose={onClose}>
+      <Text style={[s.sub, { marginBottom: 12 }]}>
+        Tüm kayıtların ve fotoğrafların ({photoCount} fotoğraf) tek bir dosyaya konur. Dosyayı Google Drive'a kaydet ya da kendine WhatsApp'tan gönder. Telefon değiştirirsen ya da uygulamayı silersen bu dosyayla her şeyi geri yükleyebilirsin.
+      </Text>
+      <View style={[s.card, { backgroundColor: C.soft }]}>
+        <Text style={s.itemTitle}>Son yedek</Text>
+        <Text style={s.sub}>{data.lastBackup ? formatDate(data.lastBackup) : 'Henüz yedek alınmadı'}</Text>
+      </View>
+      <Btn title={busy === 'yedek' ? 'Hazırlanıyor…' : '📤 Yedek oluştur ve paylaş'} onPress={busy ? undefined : backup} />
+      <Btn title={busy === 'geri' ? 'Açılıyor…' : '📥 Yedekten geri yükle'} onPress={busy ? undefined : restore}
+        style={{ backgroundColor: C.text, marginTop: 10 }} />
+      <Text style={[s.sub, { fontSize: 12, marginTop: 12 }]}>
+        Yedek dosyasında kira ve abonelik bilgilerin, sözleşme ve fatura fotoğrafların var. Dosyayı sadece güvendiğin yerlere kaydet.
+      </Text>
+    </Sheet>
   );
 }
 

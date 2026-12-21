@@ -10,6 +10,7 @@ Kira zammın yasal mı? Kiramatik, TÜFE 12 aylık ortalamasına göre kiranın 
 - **Ödemeler:** Her ayın kira ödemesini kaydet; seçtiğin günde kira hatırlatıcı.
 - **Evim:** Eve giriş fotoğrafları, demirbaş harcamaları (faturasıyla), elektrik, su, doğalgaz ve diğer abonelikler, abone numaraları ve faturalar.
 - **Sözleşme fotoğrafları:** Sözleşmenin sayfalarını çek, sakla.
+- **Yedekleme:** Tüm kayıtlar ve fotoğraflar tek dosyada; Google Drive veya WhatsApp ile sakla, istediğinde geri yükle.
 - Üyelik yok, internet şart değil. Tüm bilgiler telefonda kalır.
 
 ## Aylık oran güncellemesi
