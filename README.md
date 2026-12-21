@@ -1,4 +1,6 @@
-# 🔑 Kiramatik — Kiracı dostu
+<p align="center"><img src="logo/logo-256.png" width="128" alt="Kiramatik logosu"></p>
+
+# Kiramatik — Kiracı dostu
 
 Kira zammın yasal mı? Kiramatik, TÜFE 12 aylık ortalamasına göre kiranın en fazla ne kadar artabileceğini saniyeler içinde hesaplar.
 
