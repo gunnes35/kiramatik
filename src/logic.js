@@ -137,7 +137,7 @@ export function contractInfo(c, today = new Date()) {
 
 // ---------- Kaydetme ----------
 const KEY = 'kiramatik.v1';
-export const emptyData = { contract: null, payments: [], monthlyAlert: true };
+export const emptyData = { contract: null, payments: [], contractPhotos: [], monthlyAlert: true };
 
 export async function loadData() {
   try {

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  Alert, Modal, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View, Platform,
+  Alert, Image, Modal, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View, Platform,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
@@ -11,6 +11,7 @@ import {
   getRates, refreshRates, rateForRenewal, latestRate, calcIncrease, contractInfo,
   loadData, saveData, emptyData, newId, setupNotifications, rescheduleAll,
 } from './src/logic';
+import { pickContractPhotos, deletePhotoFile } from './src/photos';
 
 const C = {
   bg: '#F5FAFA', card: '#FFFFFF', text: '#16302E', sub: '#5E7472', line: '#DDEBEA',
@@ -233,6 +234,10 @@ function ContractScreen({ data, update }) {
         <Pressable onPress={renewNow}><Text style={[s.link, { marginTop: 8 }]}>Kiram yenilendi</Text></Pressable>
       </View>
 
+      <ContractPhotos photos={data.contractPhotos || []}
+        onAdd={(uris) => update((d) => ({ ...d, contractPhotos: [...(d.contractPhotos || []), ...uris] }))}
+        onDelete={(uri) => { deletePhotoFile(uri); update((d) => ({ ...d, contractPhotos: (d.contractPhotos || []).filter((u) => u !== uri) })); }} />
+
       <Text style={s.section}>Önemli tarihler</Text>
       <InfoRow icon="✉️" title={`Taşınmak istersen: en geç ${formatDate(info.tenantNoticeBy)}`}
         text="Kiracı, kira döneminin bitiminden en az 15 gün önce yazılı bildirimle sözleşmeyi sona erdirebilir (TBK 347)." />
@@ -254,8 +259,56 @@ function ContractScreen({ data, update }) {
 
       <Btn title="Sözleşmeyi düzenle" onPress={() => setEditing(true)} style={{ marginTop: 6 }} />
       <Text style={[s.sub, { marginTop: 10, fontSize: 12 }]}>
-        Yenilemeden 30 ve 7 gün önce, bir de yenileme günü hatırlatma gelir. Bilgiler sadece telefonunda saklanır.
+        Yenilemeden 30 ve 7 gün önce, bir de yenileme günü hatırlatma gelir. Bilgiler ve fotoğraflar sadece telefonunda saklanır.
       </Text>
+    </View>
+  );
+}
+
+function ContractPhotos({ photos, onAdd, onDelete }) {
+  const [view, setView] = useState(null);
+  const add = async (src) => {
+    const uris = await pickContractPhotos(src);
+    if (uris.length) onAdd(uris);
+  };
+  return (
+    <View>
+      <Text style={s.section}>📷 Sözleşme fotoğrafları</Text>
+      <View style={s.card}>
+        {photos.length === 0 ? (
+          <Text style={[s.sub, { marginBottom: 10 }]}>
+            Kira sözleşmenin her sayfasının fotoğrafını çek. Lazım olduğunda elinin altında olsun.
+          </Text>
+        ) : (
+          <View style={[s.row, { flexWrap: 'wrap', gap: 8, marginBottom: 10 }]}>
+            {photos.map((u, i) => (
+              <Pressable key={u} onPress={() => setView(u)}>
+                <Image source={{ uri: u }} style={s.thumb} />
+                <Text style={s.thumbNo}>{i + 1}</Text>
+              </Pressable>
+            ))}
+          </View>
+        )}
+        <View style={[s.row, { gap: 8 }]}>
+          <Btn title="📸 Fotoğraf çek" onPress={() => add('camera')} style={{ flex: 1 }} />
+          <Btn title="🖼️ Galeriden seç" onPress={() => add('library')} style={{ flex: 1, backgroundColor: C.text }} />
+        </View>
+      </View>
+      {view && (
+        <Modal visible transparent animationType="fade" onRequestClose={() => setView(null)}>
+          <View style={{ flex: 1, backgroundColor: '#000' }}>
+            <Image source={{ uri: view }} style={{ flex: 1 }} resizeMode="contain" />
+            <View style={[s.row, { padding: 16, gap: 8 }]}>
+              <Btn title="Kapat" onPress={() => setView(null)} style={{ flex: 1, backgroundColor: '#333' }} />
+              <Btn title="🗑️ Sil" style={{ flex: 1, backgroundColor: '#B3261E' }} onPress={() =>
+                Alert.alert('Fotoğrafı sil', 'Bu fotoğraf telefondan silinsin mi?', [
+                  { text: 'Vazgeç', style: 'cancel' },
+                  { text: 'Sil', style: 'destructive', onPress: () => { onDelete(view); setView(null); } },
+                ])} />
+            </View>
+          </View>
+        </Modal>
+      )}
     </View>
   );
 }
@@ -532,5 +585,7 @@ const s = StyleSheet.create({
   tab: { flex: 1, alignItems: 'center', paddingVertical: 8 },
   tabText: { fontSize: 12, color: C.sub, marginTop: 2 },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.35)', justifyContent: 'flex-end' },
+  thumb: { width: 92, height: 120, borderRadius: 8, backgroundColor: C.line },
+  thumbNo: { position: 'absolute', top: 4, left: 4, backgroundColor: 'rgba(0,0,0,0.55)', color: '#fff', fontSize: 11, paddingHorizontal: 6, borderRadius: 6, overflow: 'hidden' },
   sheet: { backgroundColor: C.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 18, maxHeight: '90%' },
 });
