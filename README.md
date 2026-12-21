@@ -1,0 +1,19 @@
+# 🔑 Kiramatik — Kiracı dostu
+
+Kira zammın yasal mı? Kiramatik, TÜFE 12 aylık ortalamasına göre kiranın en fazla ne kadar artabileceğini saniyeler içinde hesaplar.
+
+## Özellikler
+- **Yasal zam hesaplayıcı:** Kiranı ve yenileme ayını gir, en yüksek yeni kirayı gör. Ev sahibinin istediği tutar sınırı aşıyor mu, hemen öğren.
+- **Paylaş:** Sonucu WhatsApp ile ev sahibine ya da arkadaşına gönder.
+- **Sözleşmem:** Yenileme tarihi, 5 yıl ve 10 yıl süreleri, taşınma bildirimi için son gün.
+- **Hatırlatmalar:** Yenilemeden 30 ve 7 gün önce; her ayın 3'ünde yeni oran bildirimi.
+- **Ödemeler:** Her ayın kira ödemesini kaydet.
+- Üyelik yok, internet şart değil. Tüm bilgiler telefonda kalır.
+
+## Aylık oran güncellemesi
+TÜİK her ayın 3'ünde (tatilse sonraki iş günü) yeni veriyi açıklar. `data/tufe.json` dosyasına yeni satır eklenip GitHub'a yüklenince uygulamalar yeni oranı internetten kendiliğinden alır.
+
+## Telefona kurmak
+Releases bölümündeki en yeni `kiramatik.apk` dosyasını indir ve aç.
+
+> Bilgilendirme amaçlıdır, hukuki danışmanlık değildir.
