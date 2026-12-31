@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, Share, Switch, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, Share, Switch, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { APP_NAME } from './src/config';
+import { APP_NAME, TUIK_URL, TBK_URL } from './src/config';
 import {
   AYLAR, monthKey, keyToLabel, addMonthsYM, formatDate, formatMoney, formatPct, parseNumber,
   getRates, refreshRates, rateForRenewal, latestRate, calcIncrease, contractInfo,
@@ -151,7 +151,7 @@ function Calculator({ contract }) {
         </View>
       )}
       <Text style={[s.sub, { marginTop: 8, fontSize: 12 }]}>
-        Bu hesap bilgilendirme amaçlıdır, hukuki danışmanlık yerine geçmez. Sözleşmede daha düşük bir artış oranı yazıyorsa o geçerlidir.
+        Bu hesap bilgilendirme amaçlıdır, hukuki danışmanlık yerine geçmez. Sözleşmede daha düşük bir artış oranı yazıyorsa o geçerlidir. {APP_NAME} bir devlet kurumunun uygulaması değildir. Oranların kaynağı: TÜİK.
       </Text>
     </View>
   );
@@ -518,8 +518,21 @@ function Info() {
         </Text>
       </View>
       <Text style={[s.sub, { fontSize: 12 }]}>
-        {APP_NAME} bilgilendirme amaçlıdır; hukuki danışmanlık değildir. Kanunlar değişebilir, önemli kararlardan önce bir avukata ya da Tüketici Hakem Heyeti'ne danış.
+        {APP_NAME} bilgilendirme amaçlıdır; hukuki danışmanlık değildir. Kanunlar değişebilir, önemli kararlardan önce bir avukata danış.
       </Text>
+
+      <Text style={s.section}>Resmî kaynaklar</Text>
+      <View style={s.card}>
+        <Text style={s.sub}>
+          {APP_NAME} bağımsız bir uygulamadır. TÜİK'e ya da başka bir devlet kurumuna ait değildir, onları temsil etmez. Bilgileri resmî sayfalardan kendin de kontrol edebilirsin.
+        </Text>
+        <Pressable onPress={() => Linking.openURL(TUIK_URL).catch(() => {})}>
+          <Text style={[s.link, { marginTop: 12 }]}>TÜİK: enflasyon ve fiyat verileri</Text>
+        </Pressable>
+        <Pressable onPress={() => Linking.openURL(TBK_URL).catch(() => {})}>
+          <Text style={[s.link, { marginTop: 12 }]}>Türk Borçlar Kanunu (madde 344)</Text>
+        </Pressable>
+      </View>
     </View>
   );
 }

@@ -13,14 +13,13 @@ const folder = (name) => {
 // folderName: fotoğrafların saklanacağı klasör (sozlesme, giris, fatura...)
 export async function pickPhotos(source, folderName = 'sozlesme', multiple = true) {
   try {
-    const perm = source === 'camera'
-      ? await ImagePicker.requestCameraPermissionsAsync()
-      : await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) {
-      Alert.alert('İzin gerekli', source === 'camera'
-        ? 'Fotoğraf çekebilmek için kamera izni vermelisin.'
-        : 'Galeriden fotoğraf seçebilmek için izin vermelisin.');
-      return [];
+    // Galeri için izin gerekmez: Android'in kendi seçicisi yalnızca seçilen fotoğrafları verir.
+    if (source === 'camera') {
+      const perm = await ImagePicker.requestCameraPermissionsAsync();
+      if (!perm.granted) {
+        Alert.alert('İzin gerekli', 'Fotoğraf çekebilmek için kamera izni vermelisin.');
+        return [];
+      }
     }
     const opts = { mediaTypes: ['images'], quality: 0.7 };
     const res = source === 'camera'
