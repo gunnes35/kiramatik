@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Alert, Linking, Pressable, ScrollView, Share, Switch, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { APP_NAME, TUIK_URL, TBK_URL } from './src/config';
+import { APP_NAME, TUIK_URL, TBK_URL, PRIVACY_URL } from './src/config';
 import {
   AYLAR, monthKey, keyToLabel, addMonthsYM, formatDate, formatMoney, formatPct, parseNumber,
   getRates, refreshRates, rateForRenewal, latestRate, calcIncrease, contractInfo,
@@ -533,6 +533,10 @@ function Info() {
           <Text style={[s.link, { marginTop: 12 }]}>Türk Borçlar Kanunu (madde 344)</Text>
         </Pressable>
       </View>
+      <Pressable accessibilityRole="link" style={{ paddingVertical: 16, alignItems: 'center' }}
+        onPress={() => Linking.openURL(PRIVACY_URL).catch(() => {})}>
+        <Text style={s.link}>Gizlilik politikası</Text>
+      </Pressable>
     </View>
   );
 }
