@@ -202,7 +202,7 @@ function Subscriptions({ data, update }) {
             <View style={{ flex: 1 }}>
               <Text style={s.itemTitle}>{sub.provider || t.label}</Text>
               <Text style={s.sub}>
-                {t.label}{sub.subscriberNo ? ` · No: ${sub.subscriberNo}` : ''}{sub.dueDay ? ` · Son gün: her ayın ${sub.dueDay}'i` : ''}
+                {t.label}{sub.subscriberNo ? ` · No: ${sub.subscriberNo}` : ''}{sub.dueDay ? ` · Son gün: her ayın ${sub.dueDay}. günü` : ''}
               </Text>
               {last && <Text style={s.sub}>Son fatura: {keyToLabel(last.month)} · {formatMoney(last.amount)}</Text>}
             </View>
@@ -255,7 +255,7 @@ function SubDetail({ sub, bills, update, onBack, onEdit, subForm, saveSub, remov
             <Text style={[s.sub, { fontSize: 12 }]}>Kopyalamak için numaraya basılı tut</Text>
           </View>
         ) : null}
-        {sub.dueDay ? <Text style={[s.sub, { marginTop: 6 }]}>🔔 Her ayın {sub.dueDay}'inde son ödeme hatırlatması</Text> : null}
+        {sub.dueDay ? <Text style={[s.sub, { marginTop: 6 }]}>🔔 Her ayın {sub.dueDay}. gününde son ödeme hatırlatması</Text> : null}
         {sub.note ? <Text style={[s.sub, { marginTop: 6 }]}>{sub.note}</Text> : null}
         <Pressable onPress={onEdit}><Text style={[s.link, { marginTop: 10 }]}>Düzenle</Text></Pressable>
       </View>

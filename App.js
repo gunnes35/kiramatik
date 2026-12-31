@@ -230,7 +230,7 @@ function ContractScreen({ data, update }) {
           </Text>
         ) : (
           <Text style={{ marginTop: 6, color: C.sub }}>
-            Bu ayın oranı yenilemeden önceki ayın 3'ünde açıklanır. Açıklanınca burada göreceksin.
+            Bu yenilemenin oranını TÜİK, yenileme ayının ilk günlerinde açıklar. Açıklanınca burada göreceksin.
           </Text>
         )}
         <Pressable onPress={renewNow}><Text style={[s.link, { marginTop: 8 }]}>Kiram yenilendi</Text></Pressable>
